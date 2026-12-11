@@ -64,12 +64,16 @@ jobs:
         run: docker compose logs app | tail -50
 
   # Produces the real dataset the capacity analyzer uses (data/lab_metrics.csv).
-  # Download the artifact and commit it to refresh the dataset.
+  # On a pull request from this repo it commits the fresh dataset to the PR branch.
   record:
     runs-on: ubuntu-latest
     needs: [app]
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
       - name: Start full stack
         run: docker compose up -d --build --wait app prometheus
       - uses: grafana/setup-k6-action@v1
@@ -83,3 +87,11 @@ jobs:
         with:
           name: lab-metrics
           path: reliability-lab/lab_metrics.csv
+      - name: Commit dataset to the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p ../data && cp lab_metrics.csv ../data/lab_metrics.csv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../data/lab_metrics.csv
+          git diff --cached --quiet || { git commit -m "data: refresh lab_metrics.csv from CI load test"; git push; }
