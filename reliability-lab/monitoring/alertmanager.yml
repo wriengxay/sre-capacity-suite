@@ -1,0 +1,11 @@
+# Local setup: alerts show up in the Alertmanager UI (http://localhost:9093).
+# To get real notifications, add a Slack/Discord/email receiver here.
+route:
+  receiver: default
+  group_by: ["alertname", "slo"]
+  routes:
+    - matchers: ['severity="page"']
+      receiver: default
+      repeat_interval: 1h
+receivers:
+  - name: default

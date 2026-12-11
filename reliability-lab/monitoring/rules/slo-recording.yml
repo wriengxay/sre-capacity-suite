@@ -1,0 +1,88 @@
+# SLO recording rules: bad-event ratios per window (see docs/SLO.md).
+groups:
+  - name: slo-sli-recordings
+    rules:
+      - record: sli:availability_errors:ratio_rate5m
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[5m]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[5m]))
+      - record: sli:latency_slow:ratio_rate5m
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[5m]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[5m]))
+          )
+      - record: sli:availability_errors:ratio_rate30m
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[30m]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[30m]))
+      - record: sli:latency_slow:ratio_rate30m
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[30m]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[30m]))
+          )
+      - record: sli:availability_errors:ratio_rate1h
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[1h]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[1h]))
+      - record: sli:latency_slow:ratio_rate1h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[1h]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[1h]))
+          )
+      - record: sli:availability_errors:ratio_rate2h
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[2h]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[2h]))
+      - record: sli:latency_slow:ratio_rate2h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[2h]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[2h]))
+          )
+      - record: sli:availability_errors:ratio_rate6h
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[6h]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[6h]))
+      - record: sli:latency_slow:ratio_rate6h
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[6h]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[6h]))
+          )
+      - record: sli:availability_errors:ratio_rate1d
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[1d]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[1d]))
+      - record: sli:latency_slow:ratio_rate1d
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[1d]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[1d]))
+          )
+      - record: sli:availability_errors:ratio_rate3d
+        expr: |
+          sum(rate(http_requests_total{route=~"/api/.*",code=~"5.."}[3d]))
+          /
+          sum(rate(http_requests_total{route=~"/api/.*"}[3d]))
+      - record: sli:latency_slow:ratio_rate3d
+        expr: |
+          1 - (
+            sum(rate(http_request_duration_seconds_bucket{route=~"/api/.*",le="0.3"}[3d]))
+            /
+            sum(rate(http_request_duration_seconds_count{route=~"/api/.*"}[3d]))
+          )
