@@ -21,13 +21,15 @@ jobs:
       - name: Run unit tests
         run: |
           pytest -q tests
-      - name: Run demo (generate metrics + analysis)
+      - name: Run demo (analyze recorded lab metrics)
         run: |
           chmod +x scripts/run_demo.sh
           ./scripts/run_demo.sh
+      - name: Synthetic fallback still works
+        run: ./scripts/run_demo.sh --synthetic
       - name: Generate HTML report
         run: |
-          python3 analysis/analyze.py sample_metrics.csv --report output/report.html || true
+          python3 analysis/analyze.py data/lab_metrics.csv --report output/report.html
       - name: Upload report artifact
         uses: actions/upload-artifact@v4
         with:

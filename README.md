@@ -10,7 +10,7 @@ My hands-on Site Reliability Engineering portfolio. It has two parts that work t
 | Part | What it shows | Start here |
 |---|---|---|
 | **Reliability lab** | A small API on Kubernetes with Prometheus and Grafana, SLOs and error budgets, burn-rate alerts, load and chaos testing, runbooks and postmortems | [`reliability-lab/`](reliability-lab/README.md) |
-| **Capacity analyzer** | Reads CPU metrics (sample data or Prometheus), finds p95 usage, recommends HPA replica counts and estimates cost | [`analysis/`](analysis/), below |
+| **Capacity analyzer** | Reads CPU metrics (real data recorded from the lab, or live Prometheus), finds p95 usage, recommends HPA replica counts and estimates cost | [`analysis/`](analysis/), below |
 
 **How they connect:** run a load test against the lab, then point the analyzer at the lab's Prometheus (`make -C reliability-lab capacity-report`), so the capacity report runs on real load-test data.
 
@@ -31,9 +31,20 @@ pip install -r requirements.txt
 ```
 
 ### What this demo does
-- Generates synthetic CPU/memory timeseries for a deployment.
+- Loads `data/lab_metrics.csv`: real CPU, memory, traffic and latency recorded from the reliability lab under a k6 load test (see "Data" below). `./scripts/run_demo.sh --synthetic` uses random sample data instead.
 - Runs a simple analyzer that computes 95th percentile usage and recommends replica counts for a target CPU utilization.
 - Outputs a tiny cost estimate comparing current vs recommended sizing.
+
+## Data
+
+`data/lab_metrics.csv` comes from the `record` job in [`reliability-lab.yml`](.github/workflows/reliability-lab.yml): it starts the lab, runs the full k6 load test, and saves 15-second samples from Prometheus with [`record_metrics.py`](reliability-lab/scripts/record_metrics.py). To refresh it, download the `lab-metrics` artifact from a run and commit it, or run the lab yourself and call the script.
+
+| Column | Source |
+|---|---|
+| `cpu_millicores_total` | `rate(process_cpu_seconds_total)` × 1000 |
+| `memory_mb_total` | `process_resident_memory_bytes` |
+| `replicas` | healthy scrape targets |
+| `rps`, `error_ratio`, `p95_latency_ms` | the lab's request metrics |
 
 ## Next steps
 - Done: real Prometheus metrics from the reliability lab (`make -C reliability-lab capacity-report`).
