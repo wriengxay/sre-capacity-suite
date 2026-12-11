@@ -1,0 +1,64 @@
+name: reliability-lab
+on:
+  push:
+    branches: [main]
+    paths: ["reliability-lab/**", ".github/workflows/reliability-lab.yml"]
+  pull_request:
+    paths: ["reliability-lab/**", ".github/workflows/reliability-lab.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: reliability-lab
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reliability-lab/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+
+  monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: promtool check rules and config
+        run: |
+          docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 \
+            check rules /m/rules/slo-recording.yml /m/rules/slo-alerts.yml
+      - name: PrometheusRule is in sync with monitoring/rules
+        run: |
+          python3 scripts/gen_prometheusrule.py > /tmp/gen.yaml
+          diff -u k8s/prometheusrule.generated.yaml /tmp/gen.yaml
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: kubeconform
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          kubectl kustomize k8s | ./kubeconform -strict -summary -ignore-missing-schemas
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [app]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: docker compose up -d --build --wait app
+      - uses: grafana/setup-k6-action@v1
+      - name: Short load test (fails if SLO thresholds are missed)
+        run: QUICK=1 k6 run load/smoke.js
+      - if: always()
+        run: docker compose logs app | tail -50

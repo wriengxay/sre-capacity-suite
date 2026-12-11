@@ -1,0 +1,61 @@
+# Multi-window, multi-burn-rate alerts (Google SRE Workbook, ch. 5).
+# SLOs: availability 99.5% and latency 95% < 300ms, both over 28 days.
+# Error budgets: 0.005 (availability) and 0.05 (latency).
+groups:
+  - name: slo-burn-rate-alerts
+    rules:
+      - alert: AvailabilityBudgetBurnFast
+        expr: |
+          (sli:availability_errors:ratio_rate1h > (14.4 * 0.005) and sli:availability_errors:ratio_rate5m > (14.4 * 0.005))
+          or
+          (sli:availability_errors:ratio_rate6h > (6 * 0.005) and sli:availability_errors:ratio_rate30m > (6 * 0.005))
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: Items API is burning its availability error budget fast
+          description: At this rate the 28-day budget is gone in under 5 days.
+          runbook_url: https://github.com/wriengxay/sre-capacity-suite/blob/main/reliability-lab/docs/runbooks/high-error-rate.md
+      - alert: AvailabilityBudgetBurnSlow
+        expr: |
+          (sli:availability_errors:ratio_rate1d > (3 * 0.005) and sli:availability_errors:ratio_rate2h > (3 * 0.005))
+          or
+          (sli:availability_errors:ratio_rate3d > (1 * 0.005) and sli:availability_errors:ratio_rate6h > (1 * 0.005))
+        labels:
+          severity: ticket
+          slo: availability
+        annotations:
+          summary: Items API availability error budget is steadily burning
+          runbook_url: https://github.com/wriengxay/sre-capacity-suite/blob/main/reliability-lab/docs/runbooks/high-error-rate.md
+      - alert: LatencyBudgetBurnFast
+        expr: |
+          (sli:latency_slow:ratio_rate1h > (14.4 * 0.05) and sli:latency_slow:ratio_rate5m > (14.4 * 0.05))
+          or
+          (sli:latency_slow:ratio_rate6h > (6 * 0.05) and sli:latency_slow:ratio_rate30m > (6 * 0.05))
+        labels:
+          severity: page
+          slo: latency
+        annotations:
+          summary: Items API is burning its latency error budget fast
+          runbook_url: https://github.com/wriengxay/sre-capacity-suite/blob/main/reliability-lab/docs/runbooks/high-latency.md
+      - alert: LatencyBudgetBurnSlow
+        expr: |
+          (sli:latency_slow:ratio_rate1d > (3 * 0.05) and sli:latency_slow:ratio_rate2h > (3 * 0.05))
+          or
+          (sli:latency_slow:ratio_rate3d > (1 * 0.05) and sli:latency_slow:ratio_rate6h > (1 * 0.05))
+        labels:
+          severity: ticket
+          slo: latency
+        annotations:
+          summary: Items API latency error budget is steadily burning
+          runbook_url: https://github.com/wriengxay/sre-capacity-suite/blob/main/reliability-lab/docs/runbooks/high-latency.md
+  - name: symptom-alerts
+    rules:
+      - alert: ItemsApiDown
+        expr: up{job="items-api"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: Prometheus cannot scrape items-api ({{ $labels.instance }})
+          runbook_url: https://github.com/wriengxay/sre-capacity-suite/blob/main/reliability-lab/docs/runbooks/service-down.md

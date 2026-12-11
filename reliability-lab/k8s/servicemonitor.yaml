@@ -1,0 +1,17 @@
+# Needs kube-prometheus-stack (installed by `make cluster`).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: items-api
+  namespace: items
+  labels: {release: kps}
+spec:
+  selector:
+    matchLabels: {app: items-api}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      relabelings:
+        - targetLabel: job
+          replacement: items-api
