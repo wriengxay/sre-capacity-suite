@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: reliability-lab-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     working-directory: reliability-lab
