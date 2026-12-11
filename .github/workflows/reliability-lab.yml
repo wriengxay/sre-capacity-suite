@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: ["reliability-lab/**", ".github/workflows/reliability-lab.yml"]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: ["reliability-lab/**", ".github/workflows/reliability-lab.yml"]
 
 permissions:
@@ -64,7 +65,7 @@ jobs:
         run: docker compose logs app | tail -50
 
   # Produces the real dataset the capacity analyzer uses (data/lab_metrics.csv).
-  # On a pull request from this repo it commits the fresh dataset to the PR branch.
+  # Add the `refresh-data` label to a PR to have it commit a fresh dataset to the PR branch.
   record:
     runs-on: ubuntu-latest
     needs: [app]
@@ -88,7 +89,7 @@ jobs:
           name: lab-metrics
           path: reliability-lab/lab_metrics.csv
       - name: Commit dataset to the PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'refresh-data')
         run: |
           mkdir -p ../data && cp lab_metrics.csv ../data/lab_metrics.csv
           git config user.name "github-actions[bot]"

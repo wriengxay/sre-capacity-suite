@@ -22,7 +22,8 @@ QUERIES = {
     "memory_mb_total": f"sum(process_resident_memory_bytes{{{JOB}}}) / 1e6",
     "replicas": f"count(up{{{JOB}}} == 1)",
     "rps": f"sum(rate(http_requests_total{{{API}}}[1m]))",
-    "error_ratio": f'sum(rate(http_requests_total{{{API},code=~"5.."}}[1m]))'
+    # "or vector(0)": with no 5xx at all the numerator is empty, not zero.
+    "error_ratio": f'(sum(rate(http_requests_total{{{API},code=~"5.."}}[1m])) or vector(0))'
     f" / sum(rate(http_requests_total{{{API}}}[1m]))",
     "p95_latency_ms": "histogram_quantile(0.95, sum by (le) "
     f"(rate(http_request_duration_seconds_bucket{{{API}}}[1m]))) * 1000",
